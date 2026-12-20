@@ -1,13 +1,14 @@
 #!/bin/bash
+set -euo pipefail
 
 # Description: Display dotfiles information
 
 dotfiles_dir="$HOME/dotfiles"
-file_count=$(ls "$dotfiles_dir" | wc -l)
+file_count=$(git -C "$dotfiles_dir" ls-files | wc -l)
 today=$(date +%Y-%m-%d)
 
 echo "-- Dotfiles info -- "
-echo "User: $USER"
+echo "User: ${USER:-$(id -un)}"
 echo "Dotfiles location: $dotfiles_dir"
 echo "Files tracked: $file_count"
 echo "Date: $today"

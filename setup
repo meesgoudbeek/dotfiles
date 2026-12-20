@@ -1,12 +1,40 @@
 #!/bin/bash
+set -euo pipefail
 
-# Description: Link dotfiles to home directory
+repo="$HOME/dotfiles"
+files=(.bashrc .vimrc .tmux.conf .config/starship.toml)
+backup=""
 
-mkdir -p ~/.config
+source_for() {
+    local name=${1##*/}
+    printf '%s/%s\n' "$repo" "${name#.}"
+}
 
-ln -sf ~/dotfiles/bashrc ~/.bashrc
-ln -sf ~/dotfiles/vimrc ~/.vimrc
-ln -sf ~/dotfiles/starship.toml ~/.config/starship.toml
-ln -sf ~/dotfiles/tmux.conf ~/.tmux.conf
+# Check the full set before replacing anything.
+for file in "${files[@]}"; do
+    source_path=$(source_for "$file")
+    if [[ ! -f "$source_path" || -d "$HOME/$file" ]]; then
+        echo "Cannot link $HOME/$file to $source_path" >&2
+        exit 1
+    fi
+done
+
+mkdir -p "$HOME/.config"
+for file in "${files[@]}"; do
+    source_path=$(source_for "$file")
+    target="$HOME/$file"
+    if [[ -L "$target" && "$target" -ef "$source_path" ]]; then
+        continue
+    fi
+    if [[ -e "$target" || -L "$target" ]]; then
+        if [[ -z "$backup" ]]; then
+            backup=$(mktemp -d "$HOME/dotfiles-backup.XXXXXXXX")
+            echo "Backup directory: $backup"
+        fi
+        mkdir -p "$backup/$(dirname "$file")"
+        mv -T "$target" "$backup/$file"
+    fi
+    ln -sT "$source_path" "$target"
+done
 
 echo "Dotfiles linked!"
